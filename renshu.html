@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="練習帳">
+<title>練習帳</title>
+<link rel="manifest" href="renshu.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: one column on black. A header bar, then a single view that is swapped for the menu, a setup page, a question or a result. */
+:root {
+  --bg: #000; --fg: #fff; --soft: #c9c9cf; --faint: #80808a; --line: #28282d; --edge: #3b3b42; --panel: #0c0c0f;
+  --ok: #8fe3a0; --ng: #ff907f;
+  --font-word: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  --font-ui: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+  color-scheme: dark;
+}
+html { background: #000; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
+}
+#app { max-width: 40rem; margin: 0 auto; padding-bottom: 3rem; }
+a { color: inherit; }
+button, .lnk {
+  font: inherit; font-size: 0.95rem; color: var(--fg); background: transparent; border: 1px solid var(--edge); border-radius: 8px;
+  min-height: 44px; padding: 0.35rem 0.8rem; cursor: pointer; touch-action: manipulation; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+}
+button:hover, .lnk:hover { background: #17171b; }
+button:active { background: #232328; }
+button:disabled { opacity: 0.35; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, .lnk:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+button.solid { background: var(--fg); color: #000; border-color: var(--fg); font-weight: 700; }
+button.solid:hover { background: #e4e4e8; }
+ruby rt { font-size: 0.5em; color: var(--soft); letter-spacing: 0; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: grid; grid-template-columns: 5.5rem 1fr 5.5rem; align-items: center; gap: 0.5rem; padding: 0.6rem 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar h1 { margin: 0; font-size: 1.05rem; text-align: center; font-weight: 700; }
+.bar button, .bar .lnk { min-height: 40px; font-size: 0.9rem; padding: 0.2rem 0.5rem; }
+.bar .meta { text-align: right; font-size: 0.85rem; color: var(--soft); }
+.progress { height: 3px; background: var(--line); margin-top: -1px; }
+.progress i { display: block; height: 100%; background: var(--fg); transition: width 0.25s; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; padding: 1rem 0 0.4rem; color: var(--soft); font-size: 0.9rem; }
+.stats b { color: var(--fg); font-weight: 700; font-size: 1.15rem; margin-right: 0.15rem; font-variant-numeric: tabular-nums; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 10px; margin-top: 0.8rem; }
+.tile { display: grid; gap: 0.15rem; text-align: left; justify-items: start; align-content: start; padding: 0.9rem 1rem; min-height: 5.2rem; }
+.tile strong { font-size: 1.1rem; font-weight: 700; }
+.tile span { color: var(--soft); font-size: 0.85rem; line-height: 1.5; }
+.tile small { color: var(--faint); font-size: 0.78rem; }
+
+.blk { padding: 1.1rem 0; border-bottom: 1px solid var(--line); }
+.blk:last-child { border-bottom: 0; }
+.blk h2 { margin: 0 0 0.7rem; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.14em; color: var(--faint); }
+.hint { margin: 0 0 0.8rem; color: var(--soft); font-size: 0.9rem; }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 8px; }
+.check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.2rem 0.7rem; border: 1px solid var(--edge); border-radius: 8px; cursor: pointer; user-select: none; }
+.check input { width: 1.2rem; height: 1.2rem; accent-color: #fff; margin: 0; }
+.check:has(input:checked) { border-color: var(--fg); background: #131316; }
+.rowset { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; min-width: 0; }
+.rowset label { flex: 1; min-width: 0; }
+select, input[type="text"] { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; padding: 0.5rem 0.6rem; min-height: 44px; box-sizing: border-box; max-width: 100%; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0.8rem; }
+.msg { margin: 0.7rem 0; color: var(--soft); }
+
+.q { padding-top: 1.2rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 0.8rem; }
+.chip { border: 1px solid var(--edge); border-radius: 6px; font-size: 0.78rem; padding: 0 0.5rem; color: var(--soft); line-height: 1.7; }
+.prompt { font-family: var(--font-word); font-weight: 500; font-size: clamp(1.9rem, 9vw, 2.8rem); line-height: 1.5; text-align: center; padding: 1.2rem 0 0.8rem; overflow-wrap: anywhere; }
+.prompt.long { font-size: 1.35rem; text-align: left; line-height: 2.1; }
+.prompt.mid { font-size: 1.6rem; line-height: 2; }
+.prompt u { text-underline-offset: 0.2em; }
+.prompt .blank { display: inline-block; min-width: 3.2em; border-bottom: 2px solid var(--fg); margin: 0 0.15em; text-align: center; }
+.prompt .blank.on { color: var(--ok); border-bottom-color: var(--ok); }
+.sub { text-align: center; color: var(--soft); font-size: 0.95rem; margin: 0 0 0.6rem; white-space: pre-line; }
+.arrow { text-align: center; font-size: 1.1rem; color: var(--soft); margin: 0.2rem 0; }
+.target { text-align: center; font-size: 1.5rem; font-weight: 700; margin-bottom: 0.4rem; font-family: var(--font-ui); }
+.choices { display: grid; gap: 8px; margin-top: 0.8rem; }
+.choices.pad { grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr)); }
+.choice { justify-content: flex-start; text-align: left; font-size: 1.15rem; min-height: 52px; padding: 0.4rem 0.9rem; gap: 0.8rem; font-family: var(--font-word); }
+.choices.pad .choice { justify-content: center; text-align: center; }
+.choice kbd { font-family: var(--font-ui); font-size: 0.75rem; color: var(--faint); min-width: 1.1rem; }
+.choice.ok { border-color: var(--ok); background: #0e1f13; }
+.choice.ng { border-color: var(--ng); background: #251210; }
+.choice.dim { opacity: 0.45; }
+.entry { display: flex; gap: 8px; margin-top: 0.8rem; }
+.entry input { flex: 1; min-width: 0; font-size: 1.3rem; }
+.hints { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0.8rem; }
+.hints button { min-height: 38px; font-size: 0.85rem; }
+.hintbox { margin-top: 0.6rem; color: var(--soft); text-align: center; white-space: pre-line; }
+.fb { margin-top: 1.1rem; padding: 0.9rem 1rem; border: 1px solid var(--edge); border-radius: 8px; }
+.fb.ok { border-color: var(--ok); }
+.fb.ng { border-color: var(--ng); }
+.fb .v { font-weight: 700; font-size: 1.1rem; }
+.fb.ok .v { color: var(--ok); }
+.fb.ng .v { color: var(--ng); }
+.fb .ans { font-family: var(--font-word); font-size: 1.4rem; margin-top: 0.2rem; overflow-wrap: anywhere; }
+.fb .note { margin-top: 0.4rem; color: var(--soft); font-size: 0.9rem; white-space: pre-line; }
+.fb .next { margin-top: 0.8rem; width: 100%; }
+
+.score { text-align: center; padding: 1.4rem 0 0.6rem; }
+.score b { font-size: 3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.score span { display: block; color: var(--soft); }
+.list { margin: 0; padding: 0; list-style: none; }
+.list li { padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list .a { font-family: var(--font-word); font-size: 1.1rem; }
+.list .b { color: var(--soft); font-size: 0.88rem; white-space: pre-line; }
+.list .y { color: var(--ng); }
+.bars { display: grid; gap: 0.6rem; margin: 0.6rem 0; }
+.bars div { display: grid; grid-template-columns: 8.5rem 1fr 4.2rem; gap: 0.6rem; align-items: center; font-size: 0.9rem; }
+.bars i { display: block; height: 8px; border-radius: 4px; background: var(--line); position: relative; overflow: hidden; }
+.bars i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--fg); }
+.bars em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); }
+
+.timer { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 3.6rem); z-index: 4; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.4rem 0; background: var(--bg); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.timer b { font-size: 1.3rem; }
+.timer.low b { color: var(--ng); }
+.passage { font-family: var(--font-word); font-size: 1.1rem; line-height: 2; padding: 0.9rem 1rem; border: 1px solid var(--edge); border-radius: 8px; margin: 0.8rem 0; white-space: pre-line; }
+.qnum { color: var(--faint); font-size: 0.85rem; margin: 0.8rem 0 0.2rem; }
+.mock .choice { font-size: 1.05rem; }
+.mock .choice.pick { border-color: var(--fg); background: #17171b; }
+.nav { display: flex; gap: 8px; margin-top: 1rem; }
+.nav button { flex: 1; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.6rem, 1fr)); gap: 6px; margin-top: 1rem; }
+.grid button { min-height: 40px; padding: 0; font-variant-numeric: tabular-nums; }
+.grid button.done { background: #1a1a1e; border-color: var(--soft); }
+.grid button.here { border-color: var(--fg); outline: 1px solid var(--fg); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () { "use strict";
+/* ---------- text helpers (no DOM) ---------- */
+function toHira(s) {
+  return String(s == null ? '' : s).normalize('NFKC').replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+}
+function normAns(s) {
+  return toHira(s).replace(/[\s　・、。，．,.!！?？「」『』（）()〜~]/g, '');
+}
+var KANJI_RE = /[㐀-鿿豈-﫿々〆ヶ]/;
+function isKanji(ch) { return !!ch && KANJI_RE.test(ch); }
+function isKata(ch) { return !!ch && /[ァ-ヺー]/.test(ch); }
+
+// Anki style furigana: 漢字[かんじ]  (a space before the kanji marks the boundary)
+function parseFurigana(raw) {
+  var s = String(raw || '').replace(/\[sound:[^\]]*\]/g, '');
+  var re = /([㐀-鿿豈-﫿々〆ヶ]+)\[([^\[\]]+)\]/g;
+  var out = [], last = 0, m;
+  while ((m = re.exec(s))) {
+    var pre = s.slice(last, m.index);
+    if (pre.slice(-1) === ' ') pre = pre.slice(0, -1);
+    if (pre) out.push({ t: pre });
+    out.push({ t: m[1], r: m[2] });
+    last = m.index + m[0].length;
+  }
+  var rest = s.slice(last);
+  if (rest) out.push({ t: rest });
+  return out;
+}
+function plain(raw) { return parseFurigana(raw).map(function (t) { return t.t; }).join(''); }
+function readingOf(c) {
+  var r = c.r ? plain(String(c.r)) : '';
+  if (!r) {
+    var toks = parseFurigana(c.w);
+    if (toks.some(function (t) { return t.r; })) r = toks.map(function (t) { return t.r || t.t; }).join('');
+  }
+  return r === plain(c.w) ? '' : r;
+}
+
+/* ---------- random helpers ---------- */
+function rint(n) { return Math.floor(Math.random() * n); }
+function shuffle(a) {
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = rint(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function uniq(a) { var seen = {}; return a.filter(function (x) { if (seen[x]) return false; seen[x] = 1; return true; }); }
+
+/* ---------- which item to ask next ---------- */
+// it = { b: box 0-5, t: last time, ok, ng }; unseen items are favoured, wrong ones come back soon, recent ones rest.
+function itemWeight(it, now) {
+  if (!it) return 3;
+  var w = [4, 2, 1.2, 0.7, 0.4, 0.25][Math.min(5, it.b || 0)];
+  if (now - (it.t || 0) < 120000) w *= 0.08;
+  return w;
+}
+function pickWeighted(items, keyFn, stats, now, rng) {
+  if (!items.length) return null;
+  rng = rng || Math.random;
+  var ws = items.map(function (x) { return itemWeight(stats[keyFn(x)], now); });
+  var total = ws.reduce(function (a, b) { return a + b; }, 0), r = rng() * total;
+  for (var i = 0; i < items.length; i++) { r -= ws[i]; if (r <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+function dayKey(d) {
+  d = d || new Date();
+  var m = d.getMonth() + 1, day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+}
+function streakDays(days, today) {
+  var d = new Date(today.getFullYear(), today.getMonth(), today.getDate()), n = 0;
+  if (!(days[dayKey(d)] && days[dayKey(d)].n > 0)) d.setDate(d.getDate() - 1);
+  while (days[dayKey(d)] && days[dayKey(d)].n > 0) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+/* ---------- DOM + storage ---------- */
+var app = document.getElementById('app');
+function h(tag, attrs) {
+  var el = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    var v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'text') el.textContent = v;
+    else if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (var i = 2; i < arguments.length; i++) addKids(el, arguments[i]);
+  return el;
+}
+function addKids(el, k) {
+  if (k == null || k === false) return;
+  if (Array.isArray(k)) { k.forEach(function (x) { addKids(el, x); }); return; }
+  el.append(k.nodeType ? k : document.createTextNode(String(k)));
+}
+function loadJson(key, def) { try { var s = localStorage.getItem(key); return s ? JSON.parse(s) : def; } catch (e) { return def; } }
+function storeJson(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+
+var ST = loadJson('renshu.stats.v1', null) || { d: {}, it: {}, mock: [] };
+if (!ST.d) ST.d = {}; if (!ST.it) ST.it = {}; if (!ST.mock) ST.mock = [];
+function saveStats() { storeJson('renshu.stats.v1', ST); }
+function rec(key, ok, partial) {
+  var it = ST.it[key] || { b: 0, t: 0, ok: 0, ng: 0 };
+  if (ok) { it.ok++; it.b = Math.min(5, (it.b || 0) + (partial ? 0 : 1)); } else { it.ng++; it.b = Math.max(0, (it.b || 0) - 2); }
+  it.t = Date.now(); ST.it[key] = it;
+  var dk = dayKey(), d = ST.d[dk] || { n: 0, ok: 0 };
+  d.n++; if (ok) d.ok++; ST.d[dk] = d;
+  saveStats();
+}
+var OPTS = loadJson('renshu.opts.v1', {});
+function getOpt(k, def) { var o = OPTS[k] || {}, r = {}; for (var x in def) r[x] = (o[x] !== undefined && typeof o[x] === typeof def[x]) ? o[x] : (Array.isArray(def[x]) ? def[x].slice() : def[x]); if (Array.isArray(def.forms) && Array.isArray(o.forms)) r.forms = o.forms.slice(); return r; }
+function setOpt(k, v) { OPTS[k] = JSON.parse(JSON.stringify(v)); storeJson('renshu.opts.v1', OPTS); }
+function loadCards() { var c = loadJson('kotobacho.cards.v1', []); return Array.isArray(c) ? c : []; }
+
+function mount() {
+  app.textContent = '';
+  for (var i = 0; i < arguments.length; i++) addKids(app, arguments[i]);
+  window.scrollTo(0, 0);
+}
+function bar(title, left, right) {
+  return h('header', { class: 'bar' }, left || h('span'), h('h1', { text: title }), right || h('span'));
+}
+function rubyInto(el, toks) {
+  toks.forEach(function (t) {
+    if (t.r) el.append(h('ruby', null, t.t, h('rt', { text: t.r })));
+    else el.append(document.createTextNode(t.t));
+  });
+  return el;
+}
+function checkGroup(items, selected, onChange) {
+  var sel = selected.slice();
+  return h('div', { class: 'checks' }, items.map(function (it) {
+    var inp = h('input', { type: 'checkbox' });
+    inp.checked = sel.indexOf(it.id) >= 0;
+    inp.addEventListener('change', function () {
+      var i = sel.indexOf(it.id);
+      if (inp.checked && i < 0) sel.push(it.id); else if (!inp.checked && i >= 0) sel.splice(i, 1);
+      onChange(sel.slice());
+    });
+    return h('label', { class: 'check' }, inp, h('span', { text: it.label }));
+  }));
+}
+function selectRow(label, id, options, cur, onChange) {
+  var s = h('select', { id: id });
+  options.forEach(function (o) { var op = h('option', { value: o[0], text: o[1] }); if (String(o[0]) === String(cur)) op.selected = true; s.append(op); });
+  s.addEventListener('change', function () { onChange(s.value); });
+  return h('div', { class: 'rowset' }, h('label', { for: id, text: label }), s);
+}
+
+/* ---------- modes + home ---------- */
+var MODES = [];
+function registerMode(m) { MODES.push(m); MODES.sort(function (a, b) { return a.order - b.order; }); }
+var activeTimer = null;
+function clearTimers() { if (activeTimer) { clearInterval(activeTimer); activeTimer = null; } document.onkeydown = null; }
+function toMenu() { showHome(); }
+function showHome() {
+  clearTimers();
+  var days = ST.d, t = days[dayKey()] || { n: 0, ok: 0 };
+  var pct = t.n ? Math.round(t.ok / t.n * 100) : 0;
+  mount(h('div', null,
+    bar('練習帳', h('a', { class: 'lnk', href: './', text: 'ことば帳' }), h('span')),
+    h('div', { class: 'stats' },
+      h('span', null, h('b', { text: String(t.n) }), '今日の問題'),
+      h('span', null, h('b', { text: t.n ? pct + '%' : '–' }), '正答率'),
+      h('span', null, h('b', { text: String(streakDays(days, new Date())) }), '日れんぞく')),
+    h('div', { class: 'tiles' }, MODES.map(function (m) {
+      var note = m.note ? m.note() : '';
+      return h('button', { type: 'button', class: 'tile', onclick: m.open },
+        h('strong', { text: m.title }), h('span', { text: m.desc }), note ? h('small', { text: note }) : null);
+    }))));
+}
+
+/* ---------- quiz session ---------- */
+function runSession(cfg) {
+  clearTimers();
+  var n = 0, right = 0, wrong = [], seen = {};
+  function finish() {
+    clearTimers();
+    var pct = n ? Math.round(right / n * 100) : 0;
+    mount(h('div', null,
+      bar(cfg.title, h('button', { type: 'button', text: '戻る', onclick: cfg.back }), h('span')),
+      h('div', { class: 'score' }, h('b', { text: pct + '%' }), h('span', { text: right + ' / ' + n + ' 問 正解' })),
+      wrong.length ? h('section', { class: 'blk' }, h('h2', { text: 'まちがえた問題' }),
+        h('ul', { class: 'list' }, wrong.map(function (w) { return h('li', null, h('div', { class: 'a', text: w.summary }), h('div', { class: 'b y', text: w.answer })); }))) : null,
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'solid', text: 'もういちど', onclick: cfg.again }),
+        h('button', { type: 'button', text: 'メニュー', onclick: showHome }))));
+  }
+  function ask() {
+    if (cfg.total && n >= cfg.total) return finish();
+    var q = cfg.next();
+    if (!q) return finish();
+    var answered = false, hintIdx = 0;
+    var fbBox = h('div'), hintBox = h('div', { class: 'hintbox' }), body = h('div');
+    function isRight(v) { v = String(v); return v === String(q.correct) || !!(q.alt && q.alt.indexOf(v) >= 0); }
+    function result(ok, picked, giveUp) {
+      if (answered) return; answered = true;
+      n++; if (ok) right++; else wrong.push({ summary: q.summary || q.answerText, answer: q.answerText });
+      rec(q.key, ok, hintIdx > 0);
+      if (q.onReveal) q.onReveal(ok);
+      if (q.kind !== 'input') {
+        Array.prototype.forEach.call(body.querySelectorAll('.choice'), function (b) {
+          if (isRight(b.dataset.v)) b.classList.add('ok');
+          else if (b.dataset.v === String(picked)) b.classList.add('ng');
+          else b.classList.add('dim');
+          b.disabled = true;
+        });
+      }
+      var inp = body.querySelector('input'); if (inp) inp.disabled = true;
+      var nextBtn = h('button', { type: 'button', class: 'solid next', text: (cfg.total && n >= cfg.total) ? '結果を見る' : '次へ', onclick: ask });
+      fbBox.textContent = '';
+      fbBox.append(h('div', { class: 'fb ' + (ok ? 'ok' : 'ng') },
+        h('div', { class: 'v', text: ok ? '正解' : (giveUp ? 'こたえ' : '不正解') }),
+        h('div', { class: 'ans', text: q.answerText }),
+        q.note ? h('div', { class: 'note', text: q.note }) : null, nextBtn));
+      bar_.querySelector('.meta').textContent = progressText();
+      document.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); ask(); } };
+      setTimeout(function () { nextBtn.focus({ preventScroll: true }); }, 30);
+    }
+    function progressText() { return cfg.total ? n + '/' + cfg.total : n + '問'; }
+    var bar_ = bar(cfg.title, h('button', { type: 'button', text: 'やめる', onclick: function () { n ? finish() : cfg.back(); } }), h('span', { class: 'meta', text: progressText() }));
+    if (q.kind === 'input') {
+      var inp = h('input', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'ja', 'aria-label': 'こたえ' });
+      var go = function () { if (answered) return; var v = inp.value.trim(); if (!v) return; result(!!q.accept(v), v); };
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } });
+      body.append(h('div', { class: 'entry' }, inp, h('button', { type: 'button', class: 'solid', text: '決定', onclick: go })),
+        h('div', { class: 'row' }, h('button', { type: 'button', text: 'わからない', onclick: function () { result(false, '', true); } })));
+      setTimeout(function () { inp.focus({ preventScroll: true }); }, 30);
+    } else {
+      body.append(h('div', { class: 'choices' + (q.kind === 'pad' ? ' pad' : '') }, q.choices.map(function (c, i) {
+        var b = h('button', { type: 'button', class: 'choice', 'data-v': String(c.v), onclick: function () { result(isRight(c.v), c.v); } },
+          q.kind === 'pad' ? null : h('kbd', { text: String(i + 1) }), c.text);
+        return b;
+      })));
+      document.onkeydown = function (e) {
+        if (answered) return;
+        var i = parseInt(e.key, 10) - 1;
+        if (i >= 0 && i < q.choices.length) { var c = q.choices[i]; result(isRight(c.v), c.v); }
+      };
+    }
+    var hintRow = null;
+    if (q.hints && q.hints.length) {
+      hintRow = h('div', { class: 'hints' }, h('button', { type: 'button', text: 'ヒント', onclick: function () {
+        if (answered || hintIdx >= q.hints.length) return;
+        hintBox.textContent = q.hints.slice(0, ++hintIdx).join('\n');
+      } }));
+    }
+    mount(h('div', null, bar_, h('div', { class: 'progress' }, h('i', { style: 'width:' + (cfg.total ? Math.round(n / cfg.total * 100) : 0) + '%' })),
+      h('div', { class: 'q' },
+        h('div', { class: 'chips' }, (q.chips || []).map(function (c) { return h('span', { class: 'chip', text: c }); })),
+        q.prompt, q.sub ? h('p', { class: 'sub', text: q.sub }) : null, hintRow, hintBox, body, fbBox)));
+  }
+  ask();
+}
+
+/* ---------- word lists (kanji:reading) ---------- */
+function parseWords(str, kind, group) {
+  return str.trim().split(/\s+/).map(function (t) {
+    var p = t.split(':'), o = { w: p[0], r: p[1] || p[0], kind: kind };
+    if (group) o.group = group;
+    return o;
+  });
+}
+var GODAN = '書く:かく 聞く:きく 歩く:あるく 働く:はたらく 弾く:ひく 置く:おく 着く:つく 続く:つづく 動く:うごく 泣く:なく 履く:はく 咲く:さく 届く:とどく 行く:いく ' +
+  '泳ぐ:およぐ 急ぐ:いそぐ 脱ぐ:ぬぐ 騒ぐ:さわぐ ' +
+  '話す:はなす 貸す:かす 出す:だす 直す:なおす 探す:さがす 押す:おす 消す:けす 返す:かえす 渡す:わたす 落とす:おとす 汚す:よごす ' +
+  '持つ:もつ 待つ:まつ 立つ:たつ 勝つ:かつ 打つ:うつ 育つ:そだつ 死ぬ:しぬ ' +
+  '遊ぶ:あそぶ 呼ぶ:よぶ 飛ぶ:とぶ 運ぶ:はこぶ 選ぶ:えらぶ 並ぶ:ならぶ 喜ぶ:よろこぶ 学ぶ:まなぶ 結ぶ:むすぶ ' +
+  '飲む:のむ 読む:よむ 休む:やすむ 住む:すむ 頼む:たのむ 楽しむ:たのしむ 盗む:ぬすむ 進む:すすむ 悩む:なやむ 噛む:かむ ' +
+  '買う:かう 会う:あう 言う:いう 使う:つかう 思う:おもう 習う:ならう 笑う:わらう 洗う:あらう 払う:はらう 歌う:うたう 手伝う:てつだう 違う:ちがう 迷う:まよう 向かう:むかう 通う:かよう 戦う:たたかう 誘う:さそう ' +
+  '帰る:かえる 入る:はいる 走る:はしる 切る:きる 知る:しる 乗る:のる 取る:とる 作る:つくる 売る:うる 終わる:おわる 始まる:はじまる 分かる:わかる 座る:すわる 渡る:わたる 曲がる:まがる 変わる:かわる 眠る:ねむる 怒る:おこる 登る:のぼる 撮る:とる 回る:まわる 光る:ひかる 集まる:あつまる 止まる:とまる 泊まる:とまる 決まる:きまる 困る:こまる 治る:なおる 戻る:もどる 頑張る:がんばる';
+var ICHIDAN = '食べる:たべる 見る:みる 起きる:おきる 寝る:ねる 着る:きる 出る:でる 開ける:あける 閉める:しめる 教える:おしえる 覚える:おぼえる 忘れる:わすれる 考える:かんがえる 答える:こたえる 続ける:つづける 始める:はじめる 止める:とめる 集める:あつめる 変える:かえる 見せる:みせる 掛ける:かける 受ける:うける 捨てる:すてる 建てる:たてる 疲れる:つかれる 慣れる:なれる 生まれる:うまれる 別れる:わかれる 倒れる:たおれる 壊れる:こわれる 降りる:おりる 借りる:かりる 浴びる:あびる 信じる:しんじる 感じる:かんじる 落ちる:おちる 足りる:たりる 伸びる:のびる 調べる:しらべる 比べる:くらべる 並べる:ならべる 見える:みえる 聞こえる:きこえる 増える:ふえる 迎える:むかえる 述べる:のべる';
+var IRREG = 'する:する 来る:くる 勉強する:べんきょうする 散歩する:さんぽする 運動する:うんどうする 練習する:れんしゅうする 説明する:せつめいする 質問する:しつもんする 結婚する:けっこんする 掃除する:そうじする 洗濯する:せんたくする 料理する:りょうりする 旅行する:りょこうする 利用する:りようする 心配する:しんぱいする 紹介する:しょうかいする 約束する:やくそくする 予約する:よやくする';
+var LIMITED_SET = {};
+'分かる 見える 聞こえる 生まれる 終わる 始まる 止まる 泊まる 決まる 集まる 変わる 疲れる 慣れる 別れる 倒れる 壊れる 足りる 増える 治る 光る 困る 咲く 届く 落ちる 曲がる 続く'.split(' ').forEach(function (w) { LIMITED_SET[w] = 1; });
+var VERBS = parseWords(GODAN, 'v', 1).concat(parseWords(ICHIDAN, 'v', 2), parseWords(IRREG, 'v', 3));
+VERBS.forEach(function (v) { if (LIMITED_SET[v.w]) v.limited = true; });
+var LIMITED_OK = { te: 1, ta: 1, nai: 1, nakatta: 1, masu: 1, ba: 1, tai: 1 };
+var ADJ_I = parseWords('高い:たかい 安い:やすい 大きい:おおきい 小さい:ちいさい 新しい:あたらしい 古い:ふるい 暑い:あつい 寒い:さむい 熱い:あつい 冷たい:つめたい 長い:ながい 短い:みじかい 早い:はやい 遅い:おそい 多い:おおい 少ない:すくない いい:いい 悪い:わるい 忙しい:いそがしい 難しい:むずかしい 楽しい:たのしい 面白い:おもしろい 美味しい:おいしい 重い:おもい 軽い:かるい 強い:つよい 弱い:よわい 広い:ひろい 狭い:せまい 明るい:あかるい 暗い:くらい 近い:ちかい 遠い:とおい 若い:わかい 薄い:うすい 深い:ふかい 眠い:ねむい 痛い:いたい 怖い:こわい 嬉しい:うれしい 悲しい:かなしい 寂しい:さびしい 恥ずかしい:はずかしい 優しい:やさしい 厳しい:きびしい 汚い:きたない 危ない:あぶない 欲しい:ほしい 甘い:あまい 辛い:からい', 'i');
+var ADJ_NA = parseWords('静か:しずか 元気:げんき 綺麗:きれい 有名:ゆうめい 便利:べんり 不便:ふべん 親切:しんせつ 簡単:かんたん 大変:たいへん 好き:すき 嫌い:きらい 上手:じょうず 下手:へた 大切:たいせつ 大事:だいじ 丈夫:じょうぶ 暇:ひま 複雑:ふくざつ 安全:あんぜん 危険:きけん 自由:じゆう 正直:しょうじき 真面目:まじめ 賑やか:にぎやか 特別:とくべつ 必要:ひつよう 無理:むり 十分:じゅうぶん', 'na');
+
+var CONJ_FORMS = {
+  v: [['te', 'て形'], ['ta', 'た形'], ['nai', 'ない形'], ['nakatta', 'なかった形'], ['masu', 'ます形'], ['kanou', '可能形'], ['ukemi', '受身形'], ['shieki', '使役形'], ['ikou', '意向形'], ['meirei', '命令形'], ['kinshi', '禁止形'], ['ba', 'ば形'], ['tai', 'たい形']],
+  i: [['i_te', 'て形'], ['i_ta', '過去形'], ['i_nai', 'ない形'], ['i_nakatta', 'なかった形'], ['i_adv', '副詞形（〜く）'], ['i_ba', 'ば形']],
+  na: [['na_ta', '過去形'], ['na_nai', 'ない形'], ['na_nakatta', 'なかった形'], ['na_te', 'て形'], ['na_adv', '副詞形（〜に）'], ['na_ba', 'ば形（〜なら）']]
+};
+
+/* ---------- rules ---------- */
+var UROW = 'うくぐすつぬぶむる';
+var ROWS = { a: 'わかがさたなばまら', i: 'いきぎしちにびみり', e: 'えけげせてねべめれ', o: 'おこごそとのぼもろ' };
+var G_SPEC = { nai: ['a', 'ない'], nakatta: ['a', 'なかった'], masu: ['i', 'ます'], kanou: ['e', 'る'], ukemi: ['a', 'れる'], shieki: ['a', 'せる'], ikou: ['o', 'う'], meirei: ['e', ''], ba: ['e', 'ば'], tai: ['i', 'たい'] };
+var I_SUF = { te: 'て', ta: 'た', nai: 'ない', nakatta: 'なかった', masu: 'ます', kanou: 'られる', ukemi: 'られる', shieki: 'させる', ikou: 'よう', meirei: 'ろ', ba: 'れば', tai: 'たい' };
+var SURU = { te: 'して', ta: 'した', nai: 'しない', nakatta: 'しなかった', masu: 'します', kanou: 'できる', ukemi: 'される', shieki: 'させる', ikou: 'しよう', meirei: 'しろ', kinshi: 'するな', ba: 'すれば', tai: 'したい' };
+var KURU_TAIL = { te: 'て', ta: 'た', nai: 'ない', nakatta: 'なかった', masu: 'ます', kanou: 'られる', ukemi: 'られる', shieki: 'させる', ikou: 'よう', meirei: 'い', kinshi: 'るな', ba: 'れば', tai: 'たい' };
+var KURU_HEAD = { te: 'き', ta: 'き', nai: 'こ', nakatta: 'こ', masu: 'き', kanou: 'こ', ukemi: 'こ', shieki: 'こ', ikou: 'こ', meirei: 'こ', kinshi: 'く', ba: 'く', tai: 'き' };
+
+function godanForm(s, row) { var i = UROW.indexOf(s.slice(-1)); return s.slice(0, -1) + ROWS[row][i]; }
+function godanTe(s, past) {
+  var e = s.slice(-1), b = s.slice(0, -1);
+  if (/(行く|^いく)$/.test(s)) return b + (past ? 'った' : 'って');
+  if ('うつる'.indexOf(e) >= 0) return b + (past ? 'った' : 'って');
+  if (e === 'く') return b + (past ? 'いた' : 'いて');
+  if (e === 'ぐ') return b + (past ? 'いだ' : 'いで');
+  if (e === 'す') return b + (past ? 'した' : 'して');
+  return b + (past ? 'んだ' : 'んで');
+}
+function ichidanForm(s, f) { return f === 'kinshi' ? s + 'な' : s.slice(0, -1) + I_SUF[f]; }
+function isSuruWord(s) { return s.slice(-2) === 'する'; }
+function isKuruWord(s) { return s === '来る' || s === 'くる'; }
+function conjVerb(s, g, f) {
+  if (g === 3) {
+    if (isSuruWord(s)) return { main: [s.slice(0, -2) + SURU[f]], alts: [] };
+    var kana = s === 'くる';
+    return { main: [(kana ? KURU_HEAD[f] : '来') + KURU_TAIL[f]], alts: [] };
+  }
+  if (g === 2) return { main: [ichidanForm(s, f)], alts: [] };
+  if (f === 'te') return { main: [godanTe(s, false)], alts: [] };
+  if (f === 'ta') return { main: [godanTe(s, true)], alts: [] };
+  if (f === 'kinshi') return { main: [s + 'な'], alts: [] };
+  var sp = G_SPEC[f];
+  return { main: [godanForm(s, sp[0]) + sp[1]], alts: [] };
+}
+function iStem(s) { return s.slice(-2) === 'いい' ? s.slice(0, -2) + 'よ' : s.slice(0, -1); }
+var I_TAIL = { i_te: 'くて', i_ta: 'かった', i_nai: 'くない', i_nakatta: 'くなかった', i_adv: 'く', i_ba: 'ければ' };
+var NA_TAIL = { na_ta: 'だった', na_nai: 'じゃない', na_nakatta: 'じゃなかった', na_te: 'で', na_adv: 'に', na_ba: 'なら' };
+function conjAdj(s, kind, f) {
+  if (kind === 'i') return { main: [iStem(s) + I_TAIL[f]], alts: [] };
+  var alts = [];
+  if (f === 'na_nai') alts.push(s + 'ではない');
+  if (f === 'na_nakatta') alts.push(s + 'ではなかった');
+  return { main: [s + NA_TAIL[f]], alts: alts };
+}
+function conjWord(w, f, useR) {
+  var s = useR ? w.r : w.w;
+  return w.kind === 'v' ? conjVerb(s, w.group, f) : conjAdj(s, w.kind, f);
+}
+function conjAnswers(w, f) {
+  var fw = conjWord(w, f, false), fr = w.r !== w.w ? conjWord(w, f, true) : fw;
+  var shown = fw.main[0] + (fr.main[0] !== fw.main[0] ? '（' + fr.main[0] + '）' : '');
+  return { main: uniq(fw.main.concat(fr.main)), alts: uniq(fw.alts.concat(fr.alts)), shown: shown };
+}
+
+/* ---------- wrong answers ---------- */
+function wrongVerb(s, g, f, correct) {
+  var c = [], b = s.slice(0, -1);
+  if (g === 3 && isSuruWord(s)) {
+    var p = s.slice(0, -2), tl = correct.slice(p.length);
+    if (f === 'kanou') c.push(p + 'しれる', p + 'しられる', p + 'される', p + 'させる');
+    else if ('しさせす'.indexOf(tl[0]) >= 0) ['し', 'さ', 'せ', 'す'].forEach(function (x) { c.push(p + x + tl.slice(1)); });
+    c.push(p + 'しれる', p + 'される');
+  } else if (g === 3) {
+    ['き', 'こ', 'く'].forEach(function (x) { c.push(x + correct.slice(1)); });
+    c.push(ichidanForm('くる', f));
+  }
+  if (f === 'te' || f === 'ta') {
+    var sfx = f === 'te' ? ['って', 'いて', 'いで', 'して', 'んで'] : ['った', 'いた', 'いだ', 'した', 'んだ'];
+    sfx.forEach(function (x) { c.push(b + x); });
+    if (s.slice(-1) === 'る') c.push(b + (f === 'te' ? 'て' : 'た'));
+  } else if (f === 'kinshi') {
+    c.push(b + 'な', s + 'ない', godanForm(s, 'a') + 'ない', godanForm(s, 'i') + 'な');
+  } else if (G_SPEC[f]) {
+    var sp = G_SPEC[f];
+    ['a', 'i', 'e', 'o'].forEach(function (r) { if (r !== sp[0] && UROW.indexOf(s.slice(-1)) >= 0) c.push(godanForm(s, r) + sp[1]); });
+    if (s.slice(-1) === 'る') c.push(b + I_SUF[f]);
+    if (f === 'kanou' && g !== 2) c.push(godanForm(s, 'a') + 'れる');
+    if (f === 'ukemi' && g !== 2) c.push(godanForm(s, 'e') + 'る');
+  }
+  return c;
+}
+function wrongAdj(s, kind, f) {
+  var c = [], tails = kind === 'i' ? I_TAIL : NA_TAIL;
+  var base = kind === 'i' ? iStem(s) : s;
+  for (var k in tails) if (k !== f) c.push(base + tails[k]);
+  if (kind === 'i') {
+    var raw = s.slice(0, -1);
+    c.push(raw + 'くかった', raw + 'でない', raw + 'いかった', raw + 'くければ');
+    if (s.slice(-2) === 'いい') ['くて', 'くない', 'かった', 'ければ'].forEach(function (x) { c.push(s.slice(0, -1) + x); });
+  } else {
+    c.push(s + 'くない', s + 'かった', s + 'くて', s + 'い', s + 'な');
+  }
+  return c;
+}
+function conjChoices(w, f, pool) {
+  var useR = w.group === 3 && isKuruWord(w.w);
+  var s = useR ? w.r : w.w;
+  var correct = conjWord(w, f, useR).main[0];
+  var cand = w.kind === 'v' ? wrongVerb(s, w.group, f, correct) : wrongAdj(s, w.kind, f);
+  var okAll = {}; conjAnswers(w, f).main.concat(conjAnswers(w, f).alts).forEach(function (a) { okAll[a] = 1; });
+  okAll[correct] = 1;
+  var wrong = uniq(shuffle(cand)).filter(function (x) { return !okAll[x]; }).slice(0, 3);
+  if (wrong.length < 3) {
+    shuffle(pool || []).forEach(function (w2) {
+      if (wrong.length >= 3 || w2 === w || w2.kind !== w.kind) return;
+      var x = conjWord(w2, f, w2.group === 3 && isKuruWord(w2.w)).main[0];
+      if (!okAll[x] && wrong.indexOf(x) < 0) wrong.push(x);
+    });
+  }
+  return { correct: correct, wrong: wrong };
+}
+
+/* ---------- notes shown after an answer ---------- */
+var ROW_NAME = { a: 'あ段', i: 'い段', e: 'え段', o: 'お段' };
+var CONJ_NOTES = {
+  nai: '「ない」', nakatta: '「なかった」', masu: '「ます」', kanou: '「る」', ukemi: '「れる」', shieki: '「せる」', ikou: '「う」', ba: '「ば」', tai: '「たい」'
+};
+function conjNote(w, f) {
+  if (w.kind === 'i') {
+    if (w.w.slice(-2) === 'いい') return '「いい」は活用のとき「よい」になります（よくない・よかった）。';
+    return { i_te: '語尾「い」を「くて」にします。', i_ta: '語尾「い」を「かった」にします。', i_nai: '語尾「い」を「くない」にします。', i_nakatta: '語尾「い」を「くなかった」にします。', i_adv: '語尾「い」を「く」にします。', i_ba: '語尾「い」を「ければ」にします。' }[f];
+  }
+  if (w.kind === 'na') {
+    return { na_ta: 'な形容詞＋「だった」。', na_nai: 'な形容詞＋「じゃない／ではない」。', na_nakatta: 'な形容詞＋「じゃなかった／ではなかった」。', na_te: 'な形容詞＋「で」。', na_adv: 'な形容詞＋「に」。', na_ba: 'な形容詞＋「なら」。' }[f];
+  }
+  var g = w.group, e = w.r.slice(-1), out = '';
+  if (g === 3) return isKuruWord(w.w) ? '「来る」は不規則：きて・こない・きます・こられる・こよう・こい・くれば。' : '「する」は不規則：して・しない・できる・される・させる・しよう・しろ・すれば。';
+  if (g === 2) {
+    out = '一段動詞：「る」をとって' + ({ te: '「て」', ta: '「た」', kinshi: '' }[f] || CONJ_NOTES[f] || '') + 'をつけます。';
+    if (f === 'kanou') out = '一段動詞：「る」をとって「られる」。';
+    if (f === 'ukemi') out = '一段動詞：「る」をとって「られる」。';
+    if (f === 'shieki') out = '一段動詞：「る」をとって「させる」。';
+    if (f === 'ikou') out = '一段動詞：「る」をとって「よう」。';
+    if (f === 'meirei') out = '一段動詞：「る」をとって「ろ」。';
+    if (f === 'kinshi') out = '禁止形は辞書形＋「な」。';
+    if (f === 'ba') out = '一段動詞：「る」を「れば」にします。';
+    return out;
+  }
+  if (f === 'te' || f === 'ta') {
+    var t = f === 'te' ? 'て' : 'た', d = f === 'te' ? 'で' : 'だ';
+    if (/(行く|^いく)$/.test(w.r)) return '「行く」は例外：行って・行った。';
+    if ('うつる'.indexOf(e) >= 0) return '五段「う・つ・る」→「っ」＋' + t + '。';
+    if (e === 'く') return '五段「く」→「い」＋' + t + '。';
+    if (e === 'ぐ') return '五段「ぐ」→「い」＋' + d + '。';
+    if (e === 'す') return '五段「す」→「し」＋' + t + '。';
+    return '五段「ぬ・ぶ・む」→「ん」＋' + d + '。';
+  }
+  if (f === 'kinshi') return '禁止形は辞書形＋「な」。';
+  var sp = G_SPEC[f];
+  return '五段動詞：最後の音を' + ROW_NAME[sp[0]] + 'にして' + (sp[1] ? '「' + sp[1] + '」' : '') + (sp[1] ? 'をつけます。' : 'にします。');
+}
+
+/* ---------- shared setup page ---------- */
+function setupPage(title, blocks, start, startLabel) {
+  mount(h('div', null,
+    bar(title, h('button', { type: 'button', text: '戻る', onclick: showHome }), h('span')),
+    blocks,
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'solid', text: startLabel || 'はじめる', onclick: start }))));
+}
+function block(heading, hint) {
+  var kids = Array.prototype.slice.call(arguments, 2);
+  return h('section', { class: 'blk' }, h('h2', { text: heading }), hint ? h('p', { class: 'hint', text: hint }) : null, kids);
+}
+var TOTAL_OPTS = [[10, '10問'], [20, '20問'], [50, '50問'], [0, '終わりなし']];
+
+/* ---------- 1. 活用練習 ---------- */
+var CONJ_DEF = { forms: ['te', 'ta', 'nai', 'masu'], mode: 'choice', total: 20, group: 1 };
+registerMode({
+  id: 'conj', order: 1, title: '活用練習', desc: '動詞・形容詞の形をつくる（て形・ない形・可能形など）',
+  note: function () { return VERBS.length + '動詞・' + (ADJ_I.length + ADJ_NA.length) + '形容詞'; },
+  open: function () { conjSetup(getOpt('conj', CONJ_DEF)); }
+});
+function conjSetup(o) {
+  var KIND_TITLE = { v: '動詞', i: 'い形容詞', na: 'な形容詞' };
+  function rerender() { conjSetup(o); }
+  var blocks = [];
+  ['v', 'i', 'na'].forEach(function (k) {
+    var items = CONJ_FORMS[k].map(function (f) { return { id: f[0], label: f[1] }; });
+    var mine = o.forms.filter(function (f) { return items.some(function (it) { return it.id === f; }); });
+    blocks.push(block(KIND_TITLE[k] + 'の形', null, checkGroup(items, mine, function (now) {
+      o.forms = o.forms.filter(function (f) { return !items.some(function (it) { return it.id === f; }); }).concat(now);
+    })));
+  });
+  blocks.push(block('せっていち', null,
+    h('div', { class: 'row', style: 'margin:0 0 .6rem' },
+      h('button', { type: 'button', text: '基本だけ', onclick: function () { o.forms = CONJ_DEF.forms.slice(); rerender(); } }),
+      h('button', { type: 'button', text: '動詞をすべて', onclick: function () { o.forms = CONJ_FORMS.v.map(function (f) { return f[0]; }); rerender(); } }),
+      h('button', { type: 'button', text: 'すべて', onclick: function () { o.forms = CONJ_FORMS.v.concat(CONJ_FORMS.i, CONJ_FORMS.na).map(function (f) { return f[0]; }); rerender(); } })),
+    selectRow('答え方', 'c-mode', [['choice', '選ぶ'], ['input', '入力する']], o.mode, function (v) { o.mode = v; }),
+    selectRow('問題数', 'c-total', TOTAL_OPTS, o.total, function (v) { o.total = +v; }),
+    selectRow('動詞のグループを表示', 'c-group', [[1, 'する'], [0, 'しない']], o.group, function (v) { o.group = +v; })));
+  setupPage('活用練習', blocks, function () {
+    if (!o.forms.length) { alert_('形を1つ以上えらんでください。'); return; }
+    setOpt('conj', o); conjStart(o);
+  });
+}
+function alert_(msg) {
+  var old = document.getElementById('flash'); if (old) old.remove();
+  var el = h('p', { id: 'flash', class: 'msg', role: 'alert', text: msg, style: 'color:var(--ng)' });
+  app.append(el); setTimeout(function () { el.remove(); }, 3500);
+}
+function conjStart(o) {
+  var items = [];
+  ['v', 'i', 'na'].forEach(function (k) {
+    var words = k === 'v' ? VERBS : k === 'i' ? ADJ_I : ADJ_NA;
+    CONJ_FORMS[k].forEach(function (f) {
+      if (o.forms.indexOf(f[0]) < 0) return;
+      words.forEach(function (w) { if (!(k === 'v' && w.limited && !LIMITED_OK[f[0]])) items.push({ word: w, form: f[0], label: f[1], key: 'conj:' + w.w + ':' + f[0] }); });
+    });
+  });
+  var last = [];
+  runSession({
+    title: '活用練習', total: o.total,
+    next: function () {
+      var it, guard = 0;
+      do { it = pickWeighted(items, function (x) { return x.key; }, ST.it, Date.now()); } while (last.indexOf(it.key) >= 0 && guard++ < 12);
+      last.push(it.key); if (last.length > 6) last.shift();
+      return conjQuestion(it, o, items);
+    },
+    again: function () { conjStart(o); },
+    back: function () { conjSetup(o); }
+  });
+}
+function conjQuestion(it, o, items) {
+  var w = it.word, ans = conjAnswers(w, it.form), okSet = {};
+  ans.main.concat(ans.alts).forEach(function (a) { okSet[normAns(a)] = 1; });
+  var tokens = w.w !== w.r ? [{ t: w.w, r: w.r }] : [{ t: w.w }];
+  var chips = [];
+  if (w.kind === 'i') chips.push('い形容詞'); else if (w.kind === 'na') chips.push('な形容詞');
+  else if (o.group) chips.push(w.group === 1 ? '五段動詞' : w.group === 2 ? '一段動詞' : '不規則動詞');
+  var prompt = h('div', { class: 'prompt' }, rubyInto(h('span'), tokens), h('div', { class: 'arrow', text: '↓' }), h('div', { class: 'target', text: it.label }));
+  var note = conjNote(w, it.form);
+  if (ans.alts.length) note += '\nどちらでも正解です。';
+  var q = { key: it.key, chips: chips, prompt: prompt, answerText: ans.shown, note: note, summary: w.w + ' → ' + it.label };
+  if (o.mode === 'input') {
+    q.kind = 'input';
+    q.accept = function (raw) { return !!okSet[normAns(raw)]; };
+  } else {
+    var ch = conjChoices(w, it.form, items.map(function (x) { return x.word; }).filter(function (x, i, a) { return a.indexOf(x) === i; }));
+    q.kind = 'choice';
+    q.choices = shuffle([ch.correct].concat(ch.wrong)).map(function (s) { return { v: s, text: s }; });
+    q.correct = ch.correct;
+  }
+  return q;
+}
+
+/* ---------- counters, dates, special readings ---------- */
+var KN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+function kanjiNum(n) {
+  if (n < 10) return KN[n];
+  if (n === 10) return '十';
+  if (n < 20) return '十' + KN[n - 10];
+  var t = Math.floor(n / 10), o = n % 10;
+  return KN[t] + '十' + KN[o];
+}
+// unit: written form after the number; r: accepted readings per number ("|" separates accepted variants); ns: the numbers asked
+var CNT = [
+  { cat: 'people', unit: '人', base: 'にん', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'ひとり,ふたり,さんにん,よにん,ごにん,ろくにん,ななにん|しちにん,はちにん,きゅうにん|くにん,じゅうにん' },
+  { cat: 'things', unit: 'つ', base: 'つ', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9], r: 'ひとつ,ふたつ,みっつ,よっつ,いつつ,むっつ,ななつ,やっつ,ここのつ' },
+  { cat: 'things', unit: '個', base: 'こ', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっこ,にこ,さんこ,よんこ,ごこ,ろっこ,ななこ,はっこ|はちこ,きゅうこ,じゅっこ|じっこ' },
+  { cat: 'things', unit: '本', base: 'ほん', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっぽん,にほん,さんぼん,よんほん,ごほん,ろっぽん,ななほん|しちほん,はっぽん|はちほん,きゅうほん,じゅっぽん|じっぽん' },
+  { cat: 'things', unit: '枚', base: 'まい', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いちまい,にまい,さんまい,よんまい,ごまい,ろくまい,ななまい|しちまい,はちまい,きゅうまい,じゅうまい' },
+  { cat: 'things', unit: '匹', base: 'ひき', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっぴき,にひき,さんびき,よんひき,ごひき,ろっぴき,ななひき,はっぴき|はちひき,きゅうひき,じゅっぴき|じっぴき' },
+  { cat: 'things', unit: '冊', base: 'さつ', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっさつ,にさつ,さんさつ,よんさつ,ごさつ,ろくさつ,ななさつ,はっさつ,きゅうさつ,じゅっさつ|じっさつ' },
+  { cat: 'things', unit: '台', base: 'だい', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いちだい,にだい,さんだい,よんだい,ごだい,ろくだい,ななだい,はちだい,きゅうだい,じゅうだい' },
+  { cat: 'things', unit: '杯', base: 'はい', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっぱい,にはい,さんばい,よんはい,ごはい,ろっぱい,ななはい,はっぱい|はちはい,きゅうはい,じゅっぱい|じっぱい' },
+  { cat: 'misc', unit: '回', base: 'かい', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっかい,にかい,さんかい,よんかい,ごかい,ろっかい,ななかい,はっかい|はちかい,きゅうかい,じゅっかい|じっかい' },
+  { cat: 'misc', unit: '階', base: 'かい', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっかい,にかい,さんがい,よんかい,ごかい,ろっかい,ななかい,はっかい|はちかい,きゅうかい,じゅっかい|じっかい' },
+  { cat: 'misc', unit: '歳', base: 'さい', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっさい,にさい,さんさい,よんさい,ごさい,ろくさい,ななさい,はっさい|はちさい,きゅうさい,じゅっさい|じっさい' },
+  { cat: 'misc', unit: '年', base: 'ねん', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いちねん,にねん,さんねん,よねん,ごねん,ろくねん,ななねん|しちねん,はちねん,きゅうねん|くねん,じゅうねん' },
+  { cat: 'misc', unit: 'か月', base: 'かげつ', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっかげつ,にかげつ,さんかげつ,よんかげつ,ごかげつ,ろっかげつ,ななかげつ|しちかげつ,はっかげつ|はちかげつ,きゅうかげつ,じゅっかげつ|じっかげつ' },
+  { cat: 'misc', unit: '週間', base: 'しゅうかん', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いっしゅうかん,にしゅうかん,さんしゅうかん,よんしゅうかん,ごしゅうかん,ろくしゅうかん,ななしゅうかん|しちしゅうかん,はっしゅうかん,きゅうしゅうかん,じゅっしゅうかん|じっしゅうかん' },
+  { cat: 'misc', unit: '時間', base: 'じかん', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: 'いちじかん,にじかん,さんじかん,よじかん,ごじかん,ろくじかん,ななじかん|しちじかん,はちじかん,くじかん,じゅうじかん' },
+  { cat: 'time', unit: '時', base: 'じ', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], r: 'いちじ,にじ,さんじ,よじ,ごじ,ろくじ,しちじ,はちじ,くじ,じゅうじ,じゅういちじ,じゅうにじ' },
+  { cat: 'time', unit: '分', base: 'ふん', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30], r: 'いっぷん,にふん,さんぷん,よんぷん,ごふん,ろっぷん,ななふん|しちふん,はっぷん|はちふん,きゅうふん,じゅっぷん|じっぷん,じゅうごふん,にじゅっぷん|にじっぷん,さんじゅっぷん|さんじっぷん' },
+  { cat: 'day', unit: '月', base: 'がつ', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], r: 'いちがつ,にがつ,さんがつ,しがつ,ごがつ,ろくがつ,しちがつ,はちがつ,くがつ,じゅうがつ,じゅういちがつ,じゅうにがつ' },
+  { cat: 'day', unit: '日', base: 'にち', ns: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31],
+    r: 'ついたち,ふつか,みっか,よっか,いつか,むいか,なのか,ようか,ここのか,とおか,じゅういちにち,じゅうににち,じゅうさんにち,じゅうよっか,じゅうごにち,じゅうろくにち,じゅうしちにち|じゅうななにち,じゅうはちにち,じゅうくにち,はつか,にじゅういちにち,にじゅうににち,にじゅうさんにち,にじゅうよっか,にじゅうごにち,にじゅうろくにち,にじゅうしちにち|にじゅうななにち,にじゅうはちにち,にじゅうくにち,さんじゅうにち,さんじゅういちにち' }
+];
+var WEEKDAYS = '日,にちようび;月,げつようび;火,かようび;水,すいようび;木,もくようび;金,きんようび;土,どようび'.split(';').map(function (s) { var p = s.split(','); return { w: p[0] + '曜日', r: p[1] }; });
+var SPECIAL = '今日,きょう;昨日,きのう;明日,あした;一昨日,おととい;明後日,あさって;今朝,けさ;今年,ことし;去年,きょねん;大人,おとな;果物,くだもの;景色,けしき;眼鏡,めがね;部屋,へや;時計,とけい;上手,じょうず;下手,へた;二十歳,はたち;今夜,こんや;昨夜,ゆうべ|さくや;土産,みやげ;迷子,まいご;真面目,まじめ;田舎,いなか;八百屋,やおや;七夕,たなばた;毎朝,まいあさ;来週,らいしゅう;先月,せんげつ;今月,こんげつ'.split(';').map(function (s) { var p = s.split(','); return { w: p[0], r: p[1] }; });
+var CNT_CATS = [['day', '日付（日・月・曜日）'], ['time', '時刻（時・分）'], ['people', '人数（人）'], ['things', '物の数え方（個・本・枚・匹など）'], ['misc', '回・階・歳・年・期間'], ['special', '特別な読み']];
+
+var NUM_VARS = { 1: ['いち', 'いっ'], 2: ['に'], 3: ['さん'], 4: ['よん', 'よ', 'し'], 5: ['ご'], 6: ['ろく', 'ろっ'], 7: ['なな', 'しち'], 8: ['はち', 'はっ'], 9: ['きゅう', 'く'], 10: ['じゅう', 'じゅっ', 'じっ'] };
+var UNIT_VARS = { ほん: ['ほん', 'ぼん', 'ぽん'], ひき: ['ひき', 'びき', 'ぴき'], はい: ['はい', 'ばい', 'ぱい'], ふん: ['ふん', 'ぷん'], かい: ['かい', 'がい'], がつ: ['がつ'] };
+
+function buildCounterItems(cats) {
+  var items = [];
+  CNT.forEach(function (c) {
+    if (cats.indexOf(c.cat) < 0) return;
+    var rs = c.r.split(',');
+    c.ns.forEach(function (n, i) {
+      var acc = rs[i].split('|');
+      items.push({ key: 'cnt:' + c.unit + ':' + n, cat: c.cat, chip: c.unit === '日' ? '日付' : c.unit === '月' ? '月' : c.unit === '時' || c.unit === '分' ? '時刻' : c.unit, w: kanjiNum(n) + c.unit, acc: acc, c: c, n: n, i: i, all: rs });
+    });
+  });
+  if (cats.indexOf('day') >= 0) WEEKDAYS.forEach(function (d) { items.push({ key: 'cnt:曜日:' + d.w, cat: 'day', chip: '曜日', w: d.w, acc: [d.r], pool: WEEKDAYS.map(function (x) { return x.r; }) }); });
+  if (cats.indexOf('special') >= 0) SPECIAL.forEach(function (d) { items.push({ key: 'cnt:sp:' + d.w, cat: 'special', chip: '特別な読み', w: d.w, acc: d.r.split('|'), pool: SPECIAL.map(function (x) { return x.r.split('|')[0]; }) }); });
+  return items;
+}
+function counterWrong(item) {
+  var ok = {}, out = [];
+  item.acc.forEach(function (a) { ok[a] = 1; });
+  function add(s) { if (s && !ok[s] && out.indexOf(s) < 0) out.push(s); }
+  if (item.pool) { shuffle(item.pool).forEach(add); return out.slice(0, 3); }
+  var c = item.c, n = item.n, nums = NUM_VARS[n > 10 ? 10 : n] || [], units = UNIT_VARS[c.base] || [c.base], cand = [];
+  if (n <= 10 && c.unit !== 'つ') nums.forEach(function (nv) { units.forEach(function (u) { cand.push(nv + u); }); });
+  if (c.unit === '人') {
+    if (n === 1) cand.push('いちにん', 'ひとにん', 'いちり'); if (n === 2) cand.push('ににん', 'ふたにん', 'ふたたり');
+    if (n === 4) cand.push('よんにん', 'しにん');
+  }
+  if (c.unit === 'つ') cand.push(NUM_VARS[n][0] + 'つ', NUM_VARS[n][0] + 'っつ', (NUM_VARS[n][1] || NUM_VARS[n][0]) + 'つ');
+  if (c.unit === '日') {
+    (NUM_VARS[n] || []).forEach(function (nv) { cand.push(nv + 'にち', nv + 'か'); });
+    cand.push((NUM_VARS[n] ? NUM_VARS[n][0] : '') + 'にち');
+    [n - 2, n - 1, n + 1, n + 2].forEach(function (m) { if (item.all[m - 1]) cand.push(item.all[m - 1].split('|')[0]); });
+  }
+  if (c.unit === '分' && n > 10) cand.push(item.all[n === 15 ? 4 : n === 20 ? 1 : 2].split('|')[0] + '', 'じゅうご' + 'ぷん', 'じゅうごぷん');
+  shuffle(uniq(cand)).forEach(add);
+  var guard = 0;
+  while (out.length < 3 && guard++ < 40) add(item.all[rint(item.all.length)].split('|')[0]);
+  return out.slice(0, 3);
+}
+
+/* ---------- 2. 数え方・日付 ---------- */
+var CNT_DEF = { cats: ['day', 'time', 'people', 'things'], mode: 'choice', total: 20 };
+registerMode({
+  id: 'cnt', order: 2, title: '数え方・日付', desc: '何人・何本・一日・二十日・今日など、とくべつな読み方',
+  note: function () { return buildCounterItems(['day', 'time', 'people', 'things', 'misc', 'special']).length + '問'; },
+  open: function () { cntSetup(getOpt('cnt', CNT_DEF)); }
+});
+function cntSetup(o) {
+  var items = CNT_CATS.map(function (c) { return { id: c[0], label: c[1] }; });
+  setupPage('数え方・日付', [
+    block('範囲', null, checkGroup(items, o.cats, function (now) { o.cats = now; })),
+    block('せってい', null,
+      selectRow('答え方', 'n-mode', [['choice', '選ぶ'], ['input', '入力する（ひらがな）']], o.mode, function (v) { o.mode = v; }),
+      selectRow('問題数', 'n-total', TOTAL_OPTS, o.total, function (v) { o.total = +v; }))
+  ], function () {
+    if (!o.cats.length) { alert_('範囲を1つ以上えらんでください。'); return; }
+    setOpt('cnt', o); cntStart(o);
+  });
+}
+function cntStart(o) {
+  var items = buildCounterItems(o.cats), last = [];
+  runSession({
+    title: '数え方・日付', total: o.total,
+    next: function () {
+      var it, g = 0;
+      do { it = pickWeighted(items, function (x) { return x.key; }, ST.it, Date.now()); } while (last.indexOf(it.key) >= 0 && g++ < 12);
+      last.push(it.key); if (last.length > 6) last.shift();
+      var okSet = {}; it.acc.forEach(function (a) { okSet[normAns(a)] = 1; });
+      var q = {
+        key: it.key, chips: [it.chip], prompt: h('div', { class: 'prompt', text: it.w }), sub: '読み方は？',
+        answerText: it.acc.join(' ／ '), summary: it.w + ' → ' + it.acc[0], note: it.acc.length > 1 ? 'どちらでも正解です。' : ''
+      };
+      if (o.mode === 'input') { q.kind = 'input'; q.accept = function (raw) { return !!okSet[normAns(raw)]; }; }
+      else {
+        q.kind = 'choice'; q.correct = it.acc[0];
+        q.choices = shuffle([it.acc[0]].concat(counterWrong(it))).map(function (s) { return { v: s, text: s }; });
+      }
+      return q;
+    },
+    again: function () { cntStart(o); }, back: function () { cntSetup(o); }
+  });
+}
+
+/* ---------- sentence helpers ---------- */
+function noCards(title, msg) {
+  mount(h('div', null, bar(title, h('button', { type: 'button', text: '戻る', onclick: showHome }), h('span')),
+    h('p', { class: 'msg', text: msg || 'ことば帳に、例文のついた単語がありません。' }),
+    h('div', { class: 'row' }, h('a', { class: 'lnk', href: './', text: 'ことば帳をひらく' }))));
+}
+function cardSentences(c) {
+  var e = Array.isArray(c.e) ? c.e : (c.e ? [c.e] : []);
+  return e.map(function (s) { return String(s || '').replace(/<[^>]*>/g, '').trim(); }).filter(Boolean);
+}
+// build sentence nodes with a blank over plain[start,end)
+function sentenceNodes(toks, start, end) {
+  var nodes = [], off = 0, blank = h('span', { class: 'blank', text: '　　' }), placed = false;
+  toks.forEach(function (t) {
+    var a = off, b = off + t.t.length; off = b;
+    if (b <= start || a >= end) { nodes.push(t.r ? h('ruby', null, t.t, h('rt', { text: t.r })) : document.createTextNode(t.t)); return; }
+    if (t.r) { if (!placed) { nodes.push(blank); placed = true; } return; }
+    var pre = t.t.slice(0, Math.max(0, start - a)), post = end < b ? t.t.slice(end - a) : '';
+    if (pre) nodes.push(document.createTextNode(pre));
+    if (!placed) { nodes.push(blank); placed = true; }
+    if (post) nodes.push(document.createTextNode(post));
+  });
+  return { nodes: nodes, blank: blank };
+}
+function insideRuby(toks, idx) { // is index strictly inside a ruby token?
+  var off = 0;
+  for (var i = 0; i < toks.length; i++) { var a = off, b = off + toks[i].t.length; off = b; if (idx > a && idx < b) return !!toks[i].r; }
+  return false;
+}
+function readingSpan(toks, start, end) {
+  var off = 0, out = '';
+  toks.forEach(function (t) {
+    var a = off, b = off + t.t.length; off = b;
+    if (b <= start || a >= end) return;
+    if (t.r) out += t.r; else out += t.t.slice(Math.max(0, start - a), Math.min(b, end) - a);
+  });
+  return out;
+}
+
+/* ---------- 4. 穴うめ（ことば帳の例文） ---------- */
+var CLOZE_DEF = { mode: 'input', total: 20 };
+registerMode({
+  id: 'cloze', order: 4, title: '穴うめ', desc: 'ことば帳の例文から、単語をかくす',
+  note: function () { var n = clozeItems(false).length; return n ? n + '文' : 'ことば帳の例文が必要です'; },
+  open: function () { if (!clozeItems(false).length) return noCards('穴うめ'); clozeSetup(getOpt('cloze', CLOZE_DEF)); }
+});
+function clozeFind(raw, pw) {
+  var toks = parseFurigana(raw), plainS = toks.map(function (t) { return t.t; }).join('');
+  var tries = [{ s: pw, stem: false }];
+  var stem = '';
+  if (pw.slice(-2) === 'する' && pw.length > 2) stem = pw.slice(0, -2);
+  else if (/[るうくぐすつぬぶむい]$/.test(pw) && pw.length >= 2) stem = pw.slice(0, -1);
+  if (stem && (stem.length >= 2 || isKanji(stem))) tries.push({ s: stem, stem: true });
+  for (var i = 0; i < tries.length; i++) {
+    var from = 0, idx;
+    while ((idx = plainS.indexOf(tries[i].s, from)) >= 0) {
+      var end = idx + tries[i].s.length;
+      if (!insideRuby(toks, idx) && !insideRuby(toks, end)) return { toks: toks, start: idx, end: end, stem: tries[i].stem, surface: tries[i].s, plain: plainS };
+      from = idx + 1;
+    }
+  }
+  return null;
+}
+function clozeItems(exactOnly) {
+  var out = [];
+  loadCards().forEach(function (c, ci) {
+    var pw = plain(c.w || '');
+    if (!pw) return;
+    cardSentences(c).forEach(function (s, si) {
+      var f = clozeFind(s, pw);
+      if (!f || (exactOnly && f.stem)) return;
+      f.card = c; f.key = 'cloze:' + (c.id || pw) + ':' + si; f.pw = pw;
+      out.push(f);
+    });
+  });
+  return out;
+}
+function clozeSetup(o) {
+  setupPage('穴うめ', [
+    block('せってい', 'ことば帳の例文から、その単語の部分をかくします。',
+      selectRow('答え方', 'z-mode', [['input', '入力する（かな・漢字）'], ['choice', '選ぶ（活用しない単語だけ）']], o.mode, function (v) { o.mode = v; }),
+      selectRow('問題数', 'z-total', TOTAL_OPTS, o.total, function (v) { o.total = +v; }))
+  ], function () { setOpt('cloze', o); clozeStart(o); });
+}
+function clozeStart(o) {
+  var items = clozeItems(o.mode === 'choice'), last = [];
+  if (o.mode === 'choice' && loadCards().length < 4) return noCards('穴うめ', '選ぶモードには、4つ以上の単語が必要です。');
+  if (!items.length) return noCards('穴うめ', '使える例文が見つかりません。');
+  runSession({
+    title: '穴うめ', total: o.total,
+    next: function () {
+      var it, g = 0;
+      do { it = pickWeighted(items, function (x) { return x.key; }, ST.it, Date.now()); } while (last.indexOf(it.key) >= 0 && g++ < 12);
+      last.push(it.key); if (last.length > 6) last.shift();
+      var sn = sentenceNodes(it.toks, it.start, it.end), p = h('div', { class: 'prompt long' });
+      sn.nodes.forEach(function (n) { p.append(n); });
+      var rd = readingSpan(it.toks, it.start, it.end), ansShown = it.surface + (rd !== it.surface ? '（' + rd + '）' : '');
+      var ok = {}; ok[normAns(it.surface)] = 1; ok[normAns(rd)] = 1;
+      var c = it.card, m = c.m ? String(c.m).replace(/<[^>]*>/g, '') : '';
+      var q = {
+        key: it.key, chips: ['穴うめ'], prompt: p, sub: it.stem ? '活用するので、かたちが変わらない部分だけ入れてください。' : '',
+        answerText: ansShown, note: it.plain + (m ? '\n' + m : ''), summary: it.plain,
+        hints: m ? ['意味：' + m] : [],
+        onReveal: function () { sn.blank.textContent = it.surface; sn.blank.classList.add('on'); }
+      };
+      if (o.mode === 'choice') {
+        var others = shuffle(loadCards().map(function (x) { return plain(x.w || ''); }).filter(function (x) { return x && x !== it.surface; }));
+        others = uniq(others).slice(0, 3);
+        q.kind = 'choice'; q.correct = it.surface;
+        q.choices = shuffle([it.surface].concat(others)).map(function (s) { return { v: s, text: s }; });
+      } else { q.kind = 'input'; q.accept = function (raw) { return !!ok[normAns(raw)]; }; }
+      return q;
+    },
+    again: function () { clozeStart(o); }, back: function () { clozeSetup(o); }
+  });
+}
+
+/* ---------- 5. 助詞 ---------- */
+var PARTICLES = ['は', 'が', 'を', 'に', 'で', 'と', 'も', 'へ', 'の'];
+var PART_BUILTIN = [
+  'わたし{は}がくせいです。|「は」：話題を示します。',
+  'まいあさ、コーヒー{を}のみます。|「を」：動作の対象です。',
+  'あしたは、ともだち{と}えいがを見ます。|「と」：いっしょにする人です。',
+  'がっこう{へ}いきます。|「へ」（または「に」）：方向・目的地です。',
+  'つくえの上{に}ほんがあります。|「に」：ものがある場所です。',
+  'こうえん{で}ひるごはんを食べました。|「で」：動作をする場所です。',
+  'これはわたし{の}かさです。|「の」：持ち主を示します。',
+  'わたし{も}コーヒーがすきです。|「も」：同じものを加えます。',
+  'ともだち{が}わたしの家にきました。|「が」：主語（新しい情報）を示します。',
+  'バス{で}かいしゃにいきます。|「で」：手段・方法です。',
+  '七時{に}おきます。|「に」：時刻を示します。',
+  'わたしは犬{が}すきです。|すき・きらい・じょうず・へたの対象は「が」です。',
+  'ペン{で}なまえをかいてください。|「で」：道具です。',
+  'きのうは雨{で}、どこへも行きませんでした。|「で」：原因・理由です。',
+  'ともだち{に}てがみを書きました。|「に」：相手を示します。',
+  'わたしは日本語{が}わかります。|わかる・できるの対象は「が」です。',
+  'あの人{は}だれですか。|「は」：話題を示します。',
+  'この本{は}おもしろいですが、あの本は つまらないです。|「は」：ほかとくらべます。',
+  'わたしのへや{に}はテレビがありません。|場所＋「には」で、あるかないかを話します。',
+  'あした、友だち{と}いっしょに行きます。|「と」：いっしょにする人です。',
+  'わたしは、まいにち学校{に}かよっています。|「に」：かよう場所は「に」で示します。',
+  'この花{を}母にあげます。|「を」：あげるものです。',
+  'せんせい{に}しつもんしました。|「に」：しつもんする相手です。',
+  '父は、さけ{を}のみません。|「を」：のむものです。',
+  'わたしのうちは、えき{から}ちかいです。|「から」：出発点です。',
+  'きょうは、あたま{が}いたいです。|「が」：からだの一部の状態です。',
+  '日曜日{に}うみへ行きます。|「に」：日・時を示します。',
+  'この道{を}まっすぐ行ってください。|「を」：通る場所です。',
+  'ことし{は}りょこうをしたいです。|「は」：話題を示します。',
+  'どこ{か}で会いましたね。|ここは「か」。'
+].filter(function (s) { return !/まで|から|{か}/.test(s); });
+var PART_DEF = { src: 'both', total: 20 };
+registerMode({
+  id: 'part', order: 5, title: '助詞', desc: 'は・が・を・に・で・と・も・へ・の を入れる',
+  note: function () { return PART_BUILTIN.length + '文＋ことば帳の例文'; },
+  open: function () { partSetup(getOpt('part', PART_DEF)); }
+});
+function partItems(src) {
+  var out = [];
+  if (src !== 'mine') PART_BUILTIN.forEach(function (s, i) {
+    var p = s.split('|'), m = /\{([^}]+)\}/.exec(p[0]);
+    if (!m) return;
+    var text = p[0].replace(/\{([^}]+)\}/, '$1');
+    out.push({ key: 'part:b:' + i, toks: [{ t: text }], start: m.index, end: m.index + m[1].length, ans: m[1].split('|'), note: p[1] || '', plain: text });
+  });
+  if (src !== 'builtin') loadCards().forEach(function (c) {
+    cardSentences(c).forEach(function (s, si) {
+      var toks = parseFurigana(s), pl = toks.map(function (t) { return t.t; }).join('');
+      for (var i = 1; i < pl.length; i++) {
+        var ch = pl[i], prev = pl[i - 1], next = pl[i + 1] || '';
+        if (PARTICLES.indexOf(ch) < 0) continue;
+        if (!(isKanji(prev) || isKata(prev))) continue;
+        if ('らりるれろっん'.indexOf(next) >= 0) continue;
+        if (ch === 'で' && 'すしき'.indexOf(next) >= 0) continue;
+        out.push({ key: 'part:m:' + (c.id || plain(c.w)) + ':' + si + ':' + i, toks: toks, start: i, end: i + 1, ans: [ch], note: 'ことば帳の例文です。文によっては、ほかの助詞も使えます。', plain: pl });
+      }
+    });
+  });
+  return out;
+}
+function partSetup(o) {
+  setupPage('助詞', [
+    block('せってい', '文の中の助詞を選びます。',
+      selectRow('問題', 'p-src', [['both', '内蔵の例文＋ことば帳'], ['builtin', '内蔵の例文だけ'], ['mine', 'ことば帳の例文だけ']], o.src, function (v) { o.src = v; }),
+      selectRow('問題数', 'p-total', TOTAL_OPTS, o.total, function (v) { o.total = +v; }))
+  ], function () {
+    if (!partItems(o.src).length) { alert_('使える文がありません。'); return; }
+    setOpt('part', o); partStart(o);
+  });
+}
+function partStart(o) {
+  var items = partItems(o.src), last = [];
+  runSession({
+    title: '助詞', total: o.total,
+    next: function () {
+      var it, g = 0;
+      do { it = pickWeighted(items, function (x) { return x.key; }, ST.it, Date.now()); } while (last.indexOf(it.key) >= 0 && g++ < 12);
+      last.push(it.key); if (last.length > 6) last.shift();
+      var sn = sentenceNodes(it.toks, it.start, it.end), p = h('div', { class: 'prompt long' });
+      sn.nodes.forEach(function (n) { p.append(n); });
+      return {
+        key: it.key, chips: ['助詞'], prompt: p, kind: 'pad',
+        choices: PARTICLES.map(function (s) { return { v: s, text: s }; }), correct: it.ans[0], alt: it.ans.slice(1),
+        answerText: it.ans.join(' / '), note: it.plain + (it.note ? '\n' + it.note : ''), summary: it.plain,
+        onReveal: function () { sn.blank.textContent = it.ans[0]; sn.blank.classList.add('on'); }
+      };
+    },
+    again: function () { partStart(o); }, back: function () { partSetup(o); }
+  });
+}
+
+/* ---------- 6. 意味から思い出す ---------- */
+var REC_DEF = { mode: 'input', total: 20 };
+function recallCards() { return loadCards().filter(function (c) { return c.w && c.m && String(c.m).replace(/<[^>]*>/g, '').trim(); }); }
+registerMode({
+  id: 'recall', order: 6, title: '思い出す', desc: '意味を見て、ことばを入力・選択する',
+  note: function () { var n = recallCards().length; return n ? n + '語' : 'ことば帳の単語が必要です'; },
+  open: function () { if (!recallCards().length) return noCards('思い出す', 'ことば帳に、意味のついた単語がありません。'); recallSetup(getOpt('recall', REC_DEF)); }
+});
+function recallSetup(o) {
+  setupPage('思い出す', [
+    block('せってい', '意味を見て、ことばを答えます。漢字でもひらがなでも正解です。',
+      selectRow('答え方', 'r-mode', [['input', '入力する'], ['choice', '選ぶ']], o.mode, function (v) { o.mode = v; }),
+      selectRow('問題数', 'r-total', TOTAL_OPTS, o.total, function (v) { o.total = +v; }))
+  ], function () {
+    if (o.mode === 'choice' && loadCards().length < 4) { alert_('選ぶモードには、4つ以上の単語が必要です。'); return; }
+    setOpt('recall', o); recallStart(o);
+  });
+}
+function recallStart(o) {
+  var items = recallCards(), last = [], all = loadCards();
+  items.forEach(function (c) { c._k = 'recall:' + (c.id || plain(c.w)); });
+  runSession({
+    title: '思い出す', total: o.total,
+    next: function () {
+      var c, g = 0;
+      do { c = pickWeighted(items, function (x) { return x._k; }, ST.it, Date.now()); } while (last.indexOf(c._k) >= 0 && g++ < 12 && items.length > 6);
+      last.push(c._k); if (last.length > 6) last.shift();
+      var pw = plain(c.w), rd = readingOf(c), m = String(c.m).replace(/<[^>]*>/g, '').trim();
+      var ok = {}; ok[normAns(pw)] = 1; if (rd) ok[normAns(rd)] = 1; if (c.r) ok[normAns(plain(String(c.r)))] = 1;
+      var q = {
+        key: c._k, chips: ['意味→ことば'], prompt: h('div', { class: 'prompt mid', text: m }),
+        sub: o.mode === 'input' ? 'このことばを入力してください' : 'このことばは？',
+        answerText: pw + (rd ? '（' + rd + '）' : ''), summary: m + ' → ' + pw,
+        hints: [(rd || pw).slice(0, 1) + '…（' + (rd || pw).length + '文字）']
+      };
+      if (o.mode === 'input') { q.kind = 'input'; q.accept = function (raw) { return !!ok[normAns(raw)]; }; }
+      else {
+        var others = uniq(shuffle(all.map(function (x) { return plain(x.w || ''); }).filter(function (x) { return x && x !== pw; }))).slice(0, 3);
+        q.kind = 'choice'; q.correct = pw;
+        q.choices = shuffle([pw].concat(others)).map(function (s) { return { v: s, text: s }; });
+      }
+      return q;
+    },
+    again: function () { recallStart(o); }, back: function () { recallSetup(o); }
+  });
+}
+
+/* Original N4-style practice questions (written for this app; not real JLPT items). a = index of the correct choice. */
+var MOCK = {
+  v: [
+    { q: '毎朝、[[新聞]]を読みます。', c: ['しんぶん', 'しんふん', 'しんぷん', 'じんぶん'], a: 0, e: '新聞＝しんぶん。', t: '読み方' },
+    { q: '彼は[[親切]]な人です。', c: ['しんせつ', 'しんぜつ', 'しんせち', 'じんせつ'], a: 0, e: '親切＝しんせつ。', t: '読み方' },
+    { q: '来週、[[旅行]]に行きます。', c: ['りょこう', 'りょうこう', 'りょごう', 'りょこお'], a: 0, e: '旅行＝りょこう（短く）。', t: '読み方' },
+    { q: '[[机]]の上に本があります。', c: ['つくえ', 'つくり', 'つぐえ', 'つくれ'], a: 0, e: '机＝つくえ。', t: '読み方' },
+    { q: 'この[[荷物]]は重いです。', c: ['にもつ', 'かもつ', 'にぶつ', 'かぶつ'], a: 0, e: '荷物＝にもつ。「かもつ」は貨物です。', t: '読み方' },
+    { q: '[[病院]]へ行ってください。', c: ['びょういん', 'びょうゆ', 'ひょういん', 'びょいん'], a: 0, e: '病院＝びょういん。', t: '読み方' },
+    { q: 'ここに[[なまえ]]を書いてください。', c: ['名前', '各前', '名先', '明前'], a: 0, e: 'なまえ＝名前。', t: '漢字' },
+    { q: '[[えき]]で友だちを待ちます。', c: ['駅', '釈', '訳', '沢'], a: 0, e: 'えき＝駅。', t: '漢字' },
+    { q: '[[おんがく]]をききます。', c: ['音楽', '音薬', '暗楽', '音学'], a: 0, e: 'おんがく＝音楽。', t: '漢字' },
+    { q: '私は[[ちち]]と話しました。', c: ['父', '文', '交', '欠'], a: 0, e: 'ちち＝父。', t: '漢字' },
+    { q: '暑いので、窓を（　　）ました。', c: ['あけ', 'しめ', 'つけ', 'かけ'], a: 0, e: '暑いので窓を開けます。', t: '文脈' },
+    { q: '日本語の（　　）を毎日しています。', c: ['勉強', '運動', '掃除', '料理'], a: 0, e: '「日本語の勉強」。', t: '文脈' },
+    { q: '道が（　　）いて、バスが遅れました。', c: ['こんで', 'あいて', 'すいて', 'やすんで'], a: 0, e: '道が混んでいる＝車が多くてすすまない。', t: '文脈' },
+    { q: 'ここは（　　）ですから、大きい声で話さないでください。', c: ['静か', 'にぎやか', '便利', '不便'], a: 0, e: '静かな場所では大声を出しません。', t: '文脈' },
+    { q: '買い物に行く前に、（　　）を持って行きます。', c: ['さいふ', 'はさみ', 'かがみ', 'まくら'], a: 0, e: '財布＝お金を入れるもの。', t: '文脈' },
+    { q: '母は料理が（　　）です。', c: ['じょうず', 'きれい', 'ひま', 'ふべん'], a: 0, e: '「料理が上手」。', t: '文脈' },
+    { q: '彼は[[まじめ]]な学生です。', c: ['いっしょうけんめい勉強する学生', '毎日休む学生', '元気がない学生', 'いつもねている学生'], a: 0, e: 'まじめ＝ちゃんとやる。', t: '言いかえ' },
+    { q: '[[たぶん]]雨がふるでしょう。', c: ['雨がふるかもしれません', 'ぜったいにふります', 'ふりません', 'ふったことがあります'], a: 0, e: 'たぶん＝かもしれない（たしかではない）。', t: '言いかえ' },
+    { q: '[[きゅうに]]雨がふりました。', c: ['とつぜん雨がふりました', '少しずつ雨がふりました', '午後に雨がふりました', 'たくさん雨がふりました'], a: 0, e: '急に＝とつぜん。', t: '言いかえ' },
+    { q: '[[そろそろ]]帰ります。', c: ['もうすぐ帰る時間になります', 'ぜったいに帰りません', 'ずっとここにいます', 'ときどき帰ります'], a: 0, e: 'そろそろ＝もうすぐ（その時間になる）。', t: '言いかえ' }
+  ],
+  g: [
+    { q: '雨（　　）降っているので、出かけません。', c: ['が', 'を', 'に', 'で'], a: 0, e: '「雨が降る」。' },
+    { q: '私は毎朝、パン（　　）食べます。', c: ['を', 'が', 'に', 'で'], a: 0, e: '食べる対象は「を」。' },
+    { q: '友だち（　　）本をもらいました。', c: ['に', 'を', 'で', 'へ'], a: 0, e: 'もらう相手は「に」（から）。' },
+    { q: '昨日は頭が痛かった（　　）、学校を休みました。', c: ['ので', 'のに', 'けれど', 'ながら'], a: 0, e: '理由＝ので。「のに」は予想と反対のとき。' },
+    { q: '日本語が話せる（　　）、毎日練習しています。', c: ['ように', 'ようだ', 'そうに', 'らしく'], a: 0, e: '〜ように、〜（目標・目的）。' },
+    { q: '電車の中で、携帯電話を使って（　　）いけません。', c: ['は', 'も', 'が', 'に'], a: 0, e: '〜てはいけません＝禁止。' },
+    { q: '夕食は、もう食べ（　　）か。', c: ['ました', 'ません', 'たがる', 'ないで'], a: 0, e: '「もう」＋過去：食べましたか。' },
+    { q: 'わたしは、先生（　　）しかられました。', c: ['に', 'が', 'を', 'で'], a: 0, e: '受身の動作主は「に」。' },
+    { q: '母は私に野菜を食べ（　　）。', c: ['させました', 'されました', 'られました', 'せました'], a: 0, e: '使役：食べさせる。' },
+    { q: '天気が（　　）なら、散歩に行きます。', c: ['いい', 'いかった', 'よくて', 'いくない'], a: 0, e: '「天気がいいなら」。' },
+    { q: '日本に来て、もう三年（　　）なります。', c: ['に', 'で', 'が', 'を'], a: 0, e: '〜になる：期間が経つ。' },
+    { q: '彼は、まだ来（　　）。', c: ['ていません', 'ています', 'ていた', 'てあります'], a: 0, e: 'まだ〜ていません＝まだしていない。' },
+    { q: '先生は、私（　　）本を貸してくれました。', c: ['に', 'が', 'を', 'の'], a: 0, e: '貸す相手は「に」。' },
+    { q: '「寒いですね。」「ええ、窓を（　　）ほうがいいですよ。」', c: ['しめた', 'しめる', 'しめて', 'しめない'], a: 0, e: '〜たほうがいい。' },
+    { q: '宿題を忘れて、先生に（　　）。', c: ['おこられました', 'おこりました', 'おこらせました', 'おこしました'], a: 0, e: '受身：おこられる。' },
+    { q: '昨日は一日中、雨が降って（　　）。', c: ['いました', 'ありました', 'おきました', 'ほしかった'], a: 0, e: '降っていました＝進行・状態。' },
+    { q: '会議は3時に（　　）ことになりました。', c: ['はじまる', 'はじまった', 'はじめる', 'はじまり'], a: 0, e: '〜ことになる：決まった予定。' },
+    { q: 'あした、友だちと（　　）つもりです。', c: ['会う', '会った', '会って', '会い'], a: 0, e: '辞書形＋つもり。' },
+    { q: 'わからない（　　）、先生に聞きます。', c: ['ときは', 'ばかり', 'ところ', 'ために'], a: 0, e: '〜ときは：場面・条件。' },
+    { q: '雨が降り（　　）です。', c: ['そう', 'よう', 'らしい', 'みたい'], a: 0, e: '動詞のます形＋そう＝様子。' }
+  ],
+  r: [
+    { p: 'ABC日本語学校 おしらせ\n\n来週の月曜日は、先生のかいぎがあるので、学校は午後1時からです。午前の授業はありません。午後の授業は、いつもと同じ時間に終わります。教科書を忘れないでください。', qs: [
+      { q: '月曜日の授業について、正しいのはどれですか。', c: ['午前の授業はない', '一日じゅう授業がない', '午後の授業はない', 'いつもより早く終わる'], a: 0, e: '午前の授業はありません。' },
+      { q: '学生は何を持って来なければなりませんか。', c: ['教科書', 'かいぎのしりょう', 'おべんとう', 'じしょ'], a: 0, e: '「教科書を忘れないで」。' }] },
+    { p: '田中さんへ\n\n今日の夜のパーティーですが、駅の前のレストランで、7時から始まります。私は仕事が長くなるかもしれないので、少しおくれるかもしれません。先に始めていてください。\n\n山田', qs: [
+      { q: '山田さんはどうしますか。', c: ['少しおくれるかもしれない', 'パーティーに行かない', '7時に先に行く', '駅で田中さんを待つ'], a: 0, e: '「少しおくれるかもしれません」。' },
+      { q: 'パーティーはどこでありますか。', c: ['駅の前のレストラン', '山田さんの家', '会社', '駅の中'], a: 0, e: '駅の前のレストランで。' }] },
+    { p: 'わたしは去年、日本に来ました。はじめは、日本語がぜんぜん分からなくて、買い物も大変でした。でも、毎日、テレビを見たり、近所の人と話したりしたので、今は少しずつ話せるようになりました。これからは、日本語で本を読めるようになりたいです。', qs: [
+      { q: '今、「わたし」は何ができますか。', c: ['少し日本語が話せる', '日本語の本が読める', '日本語がぜんぜん分からない', '買い物ができない'], a: 0, e: '「少しずつ話せるように」。' },
+      { q: 'これから何がしたいですか。', c: ['日本語で本を読めるようになりたい', 'テレビをもっと見たい', '近所の人と話したい', 'もう一度日本に来たい'], a: 0, e: '最後の文。' }] },
+    { p: '駅の近くに新しい図書館ができました。大きくて、とてもきれいです。本は二週間かりることができます。月曜日はお休みですが、ほかの日は夜9時まで開いています。子どもの本のへやもあります。', qs: [
+      { q: 'この図書館について、正しいのはどれですか。', c: ['月曜日は休みだ', '毎日夜9時まで開いている', '本は一週間かりられる', '子どもは使えない'], a: 0, e: '月曜日はお休み。' },
+      { q: '本は何日かりることができますか。', c: ['二週間', '一週間', '三日', '一か月'], a: 0, e: '二週間（14日）。' }] }
+  ]
+};
+
+/* ---------- 3. 模擬テスト ---------- */
+var MOCK_DEF = { size: 'full' };
+var MOCK_SECS = [{ id: 'v', name: '文字・語彙' }, { id: 'g', name: '文法' }, { id: 'r', name: '読解' }];
+registerMode({
+  id: 'mock', order: 3, title: '模擬テスト', desc: '本番のような時間で、語彙・文法・読解をとく',
+  note: function () { var l = ST.mock[ST.mock.length - 1]; return l ? 'まえの結果：' + l.pct + '%（' + l.d + '）' : '40問＋読解8問'; },
+  open: function () { mockSetup(getOpt('mock', MOCK_DEF)); }
+});
+function uText(s) {
+  var out = [], parts = String(s).split(/(\[\[.*?\]\])/);
+  parts.forEach(function (p) { var m = /^\[\[(.*)\]\]$/.exec(p); if (m) out.push(h('u', { text: m[1] })); else if (p) out.push(p); });
+  return out;
+}
+function mockPrep(q, extra) {
+  var order = shuffle(q.c.map(function (_, i) { return i; }));
+  var o = { q: q.q, c: order.map(function (i) { return q.c[i]; }), a: order.indexOf(q.a), e: q.e, t: q.t || '' };
+  if (extra) for (var k in extra) o[k] = extra[k];
+  return o;
+}
+function mockSetup(o) {
+  var hist = ST.mock.slice(-3).reverse();
+  setupPage('模擬テスト', [
+    block('サイズ', '聴解はありません。読む・文法・語彙の3つです。',
+      selectRow('問題', 'm-size', [['full', '全部（語彙20・文法20・読解8　約62分）'], ['mini', 'ミニ（語彙10・文法10・読解4　約31分）']], o.size, function (v) { o.size = v; })),
+    hist.length ? block('これまでの結果', null, h('ul', { class: 'list' }, hist.map(function (r) {
+      return h('li', null, h('div', { class: 'a', text: r.d + '　' + r.pct + '%' }), h('div', { class: 'b', text: r.secs.map(function (s) { return s.name + ' ' + s.ok + '/' + s.n; }).join('　') }));
+    }))) : null
+  ], function () { setOpt('mock', o); mockStart(o); }, 'はじめる');
+}
+function mockStart(o) {
+  var mini = o.size === 'mini', k = mini ? 0.5 : 1;
+  var v = shuffle(MOCK.v).slice(0, Math.round(20 * k)).map(function (q) { return mockPrep(q); });
+  var g = shuffle(MOCK.g).slice(0, Math.round(20 * k)).map(function (q) { return mockPrep(q); });
+  var r = [];
+  shuffle(MOCK.r).slice(0, mini ? 2 : 4).forEach(function (p, pi) { p.qs.forEach(function (q) { r.push(mockPrep(q, { p: p.p, pn: pi + 1 })); }); });
+  var secs = [
+    { name: '文字・語彙', qs: v, sec: Math.round(1020 * k) }, { name: '文法', qs: g, sec: Math.round(1800 * k) }, { name: '読解', qs: r, sec: Math.round(900 * k) }
+  ];
+  secs.forEach(function (s) { s.ans = s.qs.map(function () { return -1; }); });
+  mockIntro(secs, 0, o);
+}
+function mockIntro(secs, si, o) {
+  clearTimers();
+  var s = secs[si];
+  mount(h('div', null, bar('模擬テスト', h('button', { type: 'button', text: 'やめる', onclick: showHome }), h('span')),
+    h('section', { class: 'blk' }, h('h2', { text: (si + 1) + ' / ' + secs.length }),
+      h('div', { class: 'prompt', text: s.name }),
+      h('p', { class: 'sub', text: s.qs.length + '問　' + Math.round(s.sec / 60) + '分' }),
+      h('p', { class: 'hint', text: 'ボタンをおすと、時間がはじまります。時間がくると、自動でつぎへすすみます。' })),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'solid', text: 'スタート', onclick: function () { mockRun(secs, si, o); } }))));
+}
+function mockRun(secs, si, o) {
+  clearTimers();
+  var s = secs[si], i = 0, end = Date.now() + s.sec * 1000, confirmFinish = false;
+  var timerB = h('b'), timerBox = h('div', { class: 'timer' }, h('span', { text: s.name }), timerB), view = h('div', { class: 'mock' });
+  function fmt(ms) { var t = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(t / 60), x = t % 60; return m + ':' + (x < 10 ? '0' : '') + x; }
+  function tick() {
+    var left = end - Date.now();
+    timerB.textContent = fmt(left);
+    timerBox.classList.toggle('low', left < 120000);
+    if (left <= 0) done();
+  }
+  function done() { clearTimers(); if (si + 1 < secs.length) mockIntro(secs, si + 1, o); else mockResult(secs, o); }
+  function draw() {
+    var q = s.qs[i];
+    view.textContent = '';
+    if (q.p) view.append(h('div', { class: 'passage', text: q.p }));
+    view.append(h('div', { class: 'qnum', text: '問' + (i + 1) + ' / ' + s.qs.length }),
+      h('div', { class: 'prompt mid', style: 'text-align:left;padding:.2rem 0 .4rem' }, uText(q.q)),
+      h('div', { class: 'choices' }, q.c.map(function (c, ci) {
+        return h('button', { type: 'button', class: 'choice' + (s.ans[i] === ci ? ' pick' : ''), onclick: function () { s.ans[i] = ci; confirmFinish = false; draw(); } }, h('kbd', { text: String(ci + 1) }), c);
+      })),
+      h('div', { class: 'nav' },
+        h('button', { type: 'button', text: '前へ', disabled: i === 0, onclick: function () { i--; draw(); window.scrollTo(0, 0); } }),
+        h('button', { type: 'button', text: '次へ', disabled: i === s.qs.length - 1, onclick: function () { i++; draw(); window.scrollTo(0, 0); } })),
+      h('div', { class: 'grid' }, s.qs.map(function (_, n) {
+        return h('button', { type: 'button', class: (s.ans[n] >= 0 ? 'done ' : '') + (n === i ? 'here' : ''), text: String(n + 1), onclick: function () { i = n; draw(); window.scrollTo(0, 0); } });
+      })),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'solid', text: confirmFinish ? 'ほんとうに終わる（もういちどおす）' : (si + 1 < secs.length ? 'このセクションを終える' : '終了して結果を見る'),
+        onclick: function () {
+          var blanks = s.ans.filter(function (a) { return a < 0; }).length;
+          if (blanks && !confirmFinish) { confirmFinish = true; draw(); view.append(h('p', { class: 'msg', text: 'まだ答えていない問題が' + blanks + '問あります。' })); return; }
+          done();
+        } })));
+  }
+  mount(h('div', null, bar('模擬テスト', h('span'), h('span')), timerBox, view));
+  document.onkeydown = function (e) { var n = parseInt(e.key, 10) - 1; if (n >= 0 && n < s.qs[i].c.length) { s.ans[i] = n; draw(); } };
+  draw(); tick(); activeTimer = setInterval(tick, 500);
+}
+function mockResult(secs, o) {
+  clearTimers();
+  var tot = 0, ok = 0, rows = [], wrong = [];
+  secs.forEach(function (s) {
+    var sok = 0;
+    s.qs.forEach(function (q, i) {
+      if (s.ans[i] === q.a) sok++; else wrong.push({ q: q, mine: s.ans[i], sec: s.name, n: i + 1 });
+      rec('mock:' + s.name + ':' + q.q, s.ans[i] === q.a);
+    });
+    rows.push({ name: s.name, ok: sok, n: s.qs.length }); tot += s.qs.length; ok += sok;
+  });
+  var pct = tot ? Math.round(ok / tot * 100) : 0;
+  ST.mock.push({ d: dayKey(), pct: pct, secs: rows, mini: o.size === 'mini' }); if (ST.mock.length > 30) ST.mock.shift(); saveStats();
+  mount(h('div', null, bar('結果', h('span'), h('span')),
+    h('div', { class: 'score' }, h('b', { text: pct + '%' }), h('span', { text: ok + ' / ' + tot + ' 問 正解' })),
+    h('div', { class: 'bars' }, rows.map(function (r) {
+      var p = r.n ? Math.round(r.ok / r.n * 100) : 0;
+      return h('div', null, h('span', { text: r.name }), h('i', { style: '--w:' + p + '%' }), h('em', { text: r.ok + '/' + r.n }));
+    })),
+    h('p', { class: 'hint', text: '※ 本番のJLPTの点数は、問題ごとに重みをつけて計算します。ここは正答率だけです。' }),
+    wrong.length ? h('section', { class: 'blk' }, h('h2', { text: 'まちがえた問題' }),
+      h('ul', { class: 'list' }, wrong.map(function (w) {
+        return h('li', null, h('div', { class: 'b', text: w.sec + ' 問' + w.n }), h('div', { class: 'a' }, uText(w.q.q)),
+          h('div', { class: 'b y', text: '自分：' + (w.mine >= 0 ? w.q.c[w.mine] : '（答えなし）') }),
+          h('div', { class: 'b', text: '正解：' + w.q.c[w.q.a] + (w.q.e ? '\n' + w.q.e : '') }));
+      }))) : null,
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'solid', text: 'もういちど', onclick: function () { mockStart(o); } }),
+      h('button', { type: 'button', text: 'メニュー', onclick: showHome }))));
+}
+
+/* ---------- start ---------- */
+showHome();
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+
+})();
+</script>
+</body></html>
